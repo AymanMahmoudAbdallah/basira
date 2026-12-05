@@ -1,0 +1,8 @@
+# Basira - ByteTrack Configuration (Reused from basira_phase3_step2.ipynb)
+tracker_type: bytetrack
+track_high_thresh: 0.40
+track_low_thresh: 0.12
+new_track_thresh: 0.50
+track_buffer: 15
+match_thresh: 0.85
+fuse_score: True

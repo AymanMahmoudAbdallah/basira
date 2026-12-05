@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+app/storage/
+.env
+*.pt
+phase6_artifacts/

@@ -1,0 +1,63 @@
+BASIRA VIDEO UNDERSTANDING ENGINE — PHASE 6 DELIVERY MANIFEST
+========================================================================
+Total source/config/doc/test files: 57
+
+SHA-256                                                          BYTES    RELATIVE PATH
+------------------------------------------------------------------------------------------
+2104a4fbaeae02e582e12b238f9e9d1268420728370891c0bb39ae116bdd5dbf     1235  basira_video_engine/.env.example
+79028c887f6a4153885befa3f8371c3285f78e632c958c9ee709a2798941bba3    15003  basira_video_engine/Basira_Full_Pipeline.ipynb
+95e1abe4551f6d6369b5cf6d996a53031a3b75a41e75bbb868e67ad407aed29a     6713  basira_video_engine/PHASE3_1_IMPLEMENTATION_REPORT.md
+e62aa49f3087239f34f787f7ce764996ccde284e9626d162cb36ed8deb3e3a77    38038  basira_video_engine/PHASE3_KAGGLE_READINESS_AUDIT.md
+9a5e900d07ab3cac8a57483367e4f3571015b48513f80b918b97e4370d5ecf35     1792  basira_video_engine/README.md
+73d2ff91a5d086385a96b2d03c064553cfcab1a11934953f0a170dcb6e2bfeee     4171  basira_video_engine/README_KAGGLE_PHASE6.md
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0  basira_video_engine/app/__init__.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0  basira_video_engine/app/api/__init__.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0  basira_video_engine/app/core/__init__.py
+701dc2161f2dec8fd2190e7410d4e8097e33e6245209799e8f8f134b79dd79d6     6505  basira_video_engine/app/core/config.py
+0490923f233565c3dac57cf7f42cea179ec187810c15dc7c4faa60d20bcd742b      693  basira_video_engine/app/core/logging.py
+4cfdeb45668739374fd23822b554be5d61a5d475807b52346082267af203bf62     3588  basira_video_engine/app/core/vlm_config.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0  basira_video_engine/app/schemas/__init__.py
+21e1358cbd78bb01ee806bd9121101b3bbe861f7494c771c96acef890e072cba     4869  basira_video_engine/app/schemas/result.py
+684f713a0adff6f3ec1f978da5f0bfe221c2dfc5be2ec86679301b3428379d36     6254  basira_video_engine/app/schemas/understanding.py
+e1c8a447ff8941f6028751b78fe7394f184ea78b7f1bb92440f4aa1e7397cc60      755  basira_video_engine/app/schemas/video.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0  basira_video_engine/app/services/__init__.py
+5c5c747af01ebc98c7fc051e86b78276096d8feab14250ea72508c477a44f6c3    20504  basira_video_engine/app/services/clip_selector.py
+512ee82fda5e01e0d441019291980b074a3fe6d40d7d0a8233014b65ea3d1958    15178  basira_video_engine/app/services/context_tracking_service.py
+b8e8f97abb9321133502abd7fde490510dc6226b86ad0b69a866d32511b30e8a    12113  basira_video_engine/app/services/description_generator.py
+ab80f51ce1bb5be309f37966fcf2cfcb1a6e7440e164bcaa812bb5dd41b46952    16585  basira_video_engine/app/services/detection_service.py
+5757389e38737df42d826b8484d2f3f545f0af785908e7131a0807d6e1356acb    20268  basira_video_engine/app/services/event_adapter.py
+0c0b3050c268cd484350af970a228da6b45df9de4b36897e67ca430d7f7188fc    29565  basira_video_engine/app/services/event_extractor.py
+88999308fb1a31ab09d174a23667a22c015f4f01153c97e6c13f21c40569ced5     6952  basira_video_engine/app/services/evidence_reconciler.py
+aad52bd57b01ebb632fc263dec3f309ace461dbf245fdeb83435de83ff784af5    14650  basira_video_engine/app/services/memory_store.py
+c65cc01e2c66317969321f64f9d6405865ff88a61923b04bda906bb8eacc75e8     9795  basira_video_engine/app/services/notebook_runner.py
+e94f4bfe37b768d933470098485076baa4e22ceb47c98fba32a5c2907c0a80f7     6387  basira_video_engine/app/services/pipeline_mvp.py
+72912248a77425f46157dcc3a5136250fba6300a7030c586ca298b26c60ace55     6010  basira_video_engine/app/services/pipeline_understanding.py
+0953b178b09f72e76ddf3dc68e6473e5b9e3b86835f67d4d6b8e61db75462d13     7385  basira_video_engine/app/services/result_serializer.py
+d13596f70b6e9520129db39453b42bf79b5f6db08bbf794a2b2c7b4c8040b18e    10211  basira_video_engine/app/services/scene_relationship_service.py
+c459e56255ce08d6e7eb60b7af4fcb6670ce0aa3929834c07def62bf8e6f888a    27164  basira_video_engine/app/services/tracking_service.py
+dd63b5935075ba62d7d1fa2419ed4ccad5e8ba7b2e1c4e7ab27997f3272ebebb     5908  basira_video_engine/app/services/video_annotator.py
+217ba6db50679b49e02e05fae8d749e5b8d1f68f21c7094deedc81ff764f5c37     3413  basira_video_engine/app/services/video_preprocessor.py
+17c1d47ebc92fd8f2d0c8b8f7425bf8d3f2ca0312a135656ca031f01caa07f2a     5982  basira_video_engine/app/services/video_upload.py
+b84af63a3ed0fa0abd8c6ae9fa4e579317060e7234e123480e19611aa1ca4ca4    38334  basira_video_engine/app/services/vlm_service.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0  basira_video_engine/app/utils/__init__.py
+1bf637da11d8e6c1bcdba8fb6a89b157425cfc69cf5043f15805b67ef4b6bb3a     4314  basira_video_engine/app/utils/class_mapping.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0  basira_video_engine/app/workers/__init__.py
+226ca86963c81a606b54a7c24ca47f99afb3ed8ccfd26a4b486e9bb12a60b1b5      476  basira_video_engine/configs/basira_botsort.yaml
+0fee2c6b62c47319ed27268c7691536b08d354f4b9c309d72806ee1d660ae869      222  basira_video_engine/configs/basira_bytetrack.yaml
+326c6c0eb0b3c830a4f99477650033905a598408e0830c73068d3b3208d2549f      360  basira_video_engine/models/data.yaml
+6fee191112f7c52bb18042fd245110ca5c159fdf756554425cb069b14934056f    31464  basira_video_engine/notebooks/Basira_Phase6_Kaggle.ipynb
+7e386d8e2b80aaa8d90c6f2d06feecd19768a21464482e756ce951716d6609e2      456  basira_video_engine/requirements-kaggle-extra.txt
+d7abdc7fc3d9982310ae542e87e20e8a6b883b27c66a5759e494a27de3f53289      451  basira_video_engine/requirements-kaggle.txt
+622b01e3e111aadb9bba4b0554fb23e630c58f38213994e478cf31d511faecf9      566  basira_video_engine/requirements.txt
+1ed0d5637bf73fdcfc24fe62ef9a8b1cb115b9a7757decfa5d15b11531b0c653     9034  basira_video_engine/scripts/phase6_preflight.py
+d6db552d1b6e3555b87c54cccf2f6dc85f4285a0182bec24baea7182d3b62d4c    21637  basira_video_engine/scripts/validate_real_gpu.py
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855        0  basira_video_engine/tests/__init__.py
+be211d8be8bdd18140fa559c8dbe2cbc0b91b4d691b011f1cdc9cf4598db8ebc     8620  basira_video_engine/tests/test_phase1_general_detection.py
+ab493cae838fcf5d667ce919743d7ba0c771f1ba5e9e6b4f5ac44e794ddccb49     8356  basira_video_engine/tests/test_phase1_mvp.py
+9b94ac64f5b39c8417bd3dffa7fe629016be5ced3ea9014e09b1fb248b34761c    25350  basira_video_engine/tests/test_phase2_context_and_relationships.py
+aeff362c96b8709421fc6dc60693ba6f3e8f7b612843f6fc4914470c229a8f8e    18432  basira_video_engine/tests/test_phase2_understanding.py
+235f5e6313d5d65bec4f1c909436d9eabbbafd2331910e63f501e2b58c594f41    10839  basira_video_engine/tests/test_phase3_notebook_adapter.py
+3797262ca5ff09372221171f41789c96964d1303ff49e4bb966ed9c76b9a65db    27932  basira_video_engine/tests/test_phase3_temporal_events.py
+ffc4e62d02e16f56ee1112fbaa69b3c50a4216a102176847e0df16f5c438deb7    18868  basira_video_engine/tests/test_phase4_clip_selection.py
+7eb1566308cfb8f674adf50443e2cdcc27634a83fd6d9770041a6b06275daa7c    17923  basira_video_engine/tests/test_phase5_vlm_and_description.py
+bb47e0115193126adb1dc17c3a6e5d9f1b542ba30824859a0d5a188ac376bcf9     8713  basira_video_engine/tests/test_phase6_qwen_memory.py

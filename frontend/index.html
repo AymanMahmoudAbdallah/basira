@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Basira - Video Understanding Assistant</title>
+  <meta name="description" content="Basira analyzes recorded videos and describes what happened, when, and what the visual evidence supports.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%231747c4%27/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+  <header class="site-header">
+    <div class="wrap header-row">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">&#128065;</span>
+        <div>
+          <h1>Basira <span class="dash">-</span> Video Understanding Assistant</h1>
+          <p class="tagline">Evidence-grounded descriptions of recorded videos, built for blind and visually impaired users.</p>
+        </div>
+      </div>
+      <div id="conn-badge" class="badge badge-unknown" role="status">
+        <span class="dot" aria-hidden="true"></span><span id="conn-badge-text">Checking connection...</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="card" aria-labelledby="about-h">
+      <h2 id="about-h">What Basira does</h2>
+      <p>Upload a recorded video and choose the object you care about. Basira detects and tracks it, finds important events
+        (appearing, moving, being handled, disappearing), and describes only what the visual evidence supports.
+        The AI runs on a separate Kaggle GPU session, so it is only available while that session is active.</p>
+    </section>
+
+    <section class="card" aria-labelledby="conn-h">
+      <h2 id="conn-h">Backend connection</h2>
+      <p id="conn-message" class="muted">Looking for the Basira AI backend...</p>
+      <details id="conn-details">
+        <summary>Connect manually</summary>
+        <form id="conn-form" class="stack" autocomplete="off">
+          <label for="api-url">API URL (https://...trycloudflare.com)</label>
+          <input id="api-url" type="url" inputmode="url" placeholder="https://example.trycloudflare.com" required>
+          <label for="api-token">Access token</label>
+          <input id="api-token" type="password" autocomplete="off" required>
+          <div class="row">
+            <button type="submit" class="btn">Save and connect</button>
+            <button type="button" id="forget-btn" class="btn btn-ghost">Forget connection</button>
+          </div>
+          <p class="muted small">The token is kept only in this browser (local storage). Use the connect link printed by the Kaggle notebook to fill this in automatically.</p>
+        </form>
+      </details>
+    </section>
+
+    <section class="card" aria-labelledby="up-h">
+      <h2 id="up-h">1. Choose a video</h2>
+      <div id="drop" class="drop" tabindex="0" role="button" aria-describedby="drop-hint">
+        <p><strong>Drag and drop a video here</strong> or press Enter to browse.</p>
+        <p id="drop-hint" class="muted small">Formats: <span id="allowed-ext">.mp4, .avi, .mov</span>. Maximum size: <span id="max-size">95</span> MB.</p>
+        <input id="file" type="file" accept=".mp4,.avi,.mov,video/mp4,video/quicktime,video/x-msvideo" hidden>
+      </div>
+      <p id="file-error" class="error" role="alert" hidden></p>
+      <div id="preview" hidden>
+        <video id="video" controls preload="metadata" aria-label="Selected video preview"></video>
+        <dl id="meta" class="meta"></dl>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="opt-h">
+      <h2 id="opt-h">2. Choose the target</h2>
+      <div class="grid2">
+        <div>
+          <label for="target">Target object</label>
+          <select id="target" disabled><option value="">Loading classes...</option></select>
+          <p class="muted small">The list comes from the backend model (GET /api/classes).</p>
+        </div>
+        <div>
+          <label for="lang">Description language</label>
+          <select id="lang">
+            <option value="en">English</option>
+            <option value="ar">Arabic</option>
+          </select>
+        </div>
+      </div>
+      <button id="analyze" class="btn btn-primary" disabled>Analyze Video</button>
+      <p id="analyze-hint" class="muted small">Connect to the backend, choose a valid video and a target to enable analysis.</p>
+    </section>
+
+    <section id="progress-card" class="card" aria-labelledby="prog-h" hidden>
+      <h2 id="prog-h">3. Progress</h2>
+      <p id="job-line" class="muted small"></p>
+      <div id="upload-wrap" hidden>
+        <label for="upload-bar">Uploading video</label>
+        <progress id="upload-bar" max="100" value="0"></progress>
+      </div>
+      <p id="status-live" class="status" role="status" aria-live="polite"></p>
+      <ol id="stages" class="stages"></ol>
+      <p id="proc-note" class="muted small"></p>
+    </section>
+
+    <section id="result-card" class="card" aria-labelledby="res-h" tabindex="-1" hidden>
+      <h2 id="res-h">Result</h2>
+      <div id="result"></div>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <p class="muted small">Basira is a graduation project. Descriptions can be wrong or incomplete; uncertainty is shown where the evidence is weak.</p>
+  </footer>
+  <script src="./app.js"></script>
+</body>
+</html>

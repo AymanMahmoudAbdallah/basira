@@ -1,0 +1,12 @@
+# Basira Video Understanding Engine - Kaggle Runtime Dependencies
+# Note: Kaggle GPU runtimes already include Python, CUDA PyTorch, OpenCV, NumPy, SciPy, Pillow, and SQLite.
+# Install only missing/version-sensitive packages without overwriting Kaggle's CUDA PyTorch build:
+#   pip install -q -r requirements-kaggle.txt
+
+ultralytics>=8.3.0
+transformers>=4.49.0
+accelerate>=0.34.0
+bitsandbytes>=0.43.0
+qwen-vl-utils>=0.0.8
+pydantic>=2.0.0
+pyyaml>=6.0.0

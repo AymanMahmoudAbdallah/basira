@@ -1,0 +1,4 @@
+# Extra packages for the HTTP API (install on Kaggle with: pip install -q -r requirements-api.txt)
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-multipart>=0.0.9

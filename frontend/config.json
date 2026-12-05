@@ -1,0 +1,4 @@
+{
+  "apiBaseUrl": "",
+  "note": "Optional. Leave empty when using Cloudflare Quick Tunnels (the notebook prints a connect link). Set to a stable https URL only if you use a named tunnel with your own domain. Never put a token here: this file is public."
+}

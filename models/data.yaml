@@ -1,0 +1,26 @@
+path: /kaggle/working/basira_dataset
+train: images/train
+val: images/val
+test: images/test
+nc: 20
+names:
+  0: Person
+  1: Chair
+  2: Sofa
+  3: Table
+  4: Bed
+  5: Door
+  6: Window
+  7: TV
+  8: Laptop
+  9: Mobile Phone
+  10: Remote Control
+  11: Bottle
+  12: Cup
+  13: Bowl
+  14: Plate
+  15: Backpack
+  16: Handbag
+  17: Book
+  18: Refrigerator
+  19: Trash Bin
