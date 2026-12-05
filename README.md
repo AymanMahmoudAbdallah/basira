@@ -28,7 +28,7 @@ basira_video_engine/
 
 ## Web deployment (GitHub Pages + Kaggle API)
 
-The repository now includes a FastAPI service (`app/api`, `app/workers`, `app/services/api_pipeline.py`), a static frontend (`frontend/`), a GitHub Pages workflow (`.github/workflows/pages.yml`) and `notebooks/Basira_Updated.ipynb`. See `README_DEPLOYMENT.md`.
+The repository now includes a FastAPI service (`app/api`, `app/workers`, `app/services/api_pipeline.py`), a static frontend (`frontend/`), a GitHub Pages workflow (`.github/workflows/pages.yml`) and `notebooks/Basira_Updated.ipynb`. **Live site: https://aymanmahmoudabdallah.github.io/basira/** (GitHub Pages, deployed from `frontend/` by GitHub Actions). See `README_DEPLOYMENT.md`.
 
 ## Quick Validation (Local / Sandbox Tests)
 

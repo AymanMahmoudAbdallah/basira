@@ -9,7 +9,8 @@ Browser -> GitHub Pages (static site, https://USER.github.io/REPO/)
 
 GitHub Pages only serves static files. It cannot proxy to Kaggle. The browser calls the tunnel URL directly.
 
-## 1. Publish the frontend (once)
+## 1. Publish the frontend (already done)
+The frontend is published at **https://aymanmahmoudabdallah.github.io/basira/** from https://github.com/AymanMahmoudAbdallah/basira, with Pages source set to **GitHub Actions**. Push changes under `frontend/` and the workflow redeploys automatically. The original one-time setup, for a fork or a new repository:
 1. Make the contents of this folder the root of a GitHub repository (so `frontend/` and `.github/` sit at the root), for example `AymanMahmoudAbdallah/basira`.
 2. Repo Settings -> Pages -> Build and deployment -> Source: **GitHub Actions**.
 3. Push to `main`. The workflow `.github/workflows/pages.yml` validates `frontend/` (`scripts/validate_frontend.py`, `node --check`) and deploys it.
