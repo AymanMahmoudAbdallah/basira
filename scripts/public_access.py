@@ -85,6 +85,14 @@ def _req(url: str, method: str = "GET", headers: Optional[Dict[str, str]] = None
         return e.code, {k.lower(): v for k, v in e.headers.items()}, e.read()
 
 
+def _safe_json(body: bytes) -> Optional[Dict[str, Any]]:
+    try:
+        data = json.loads(body)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
 def wait_for_public_health(base: str, wait_sec: float = 90.0) -> Optional[Dict[str, Any]]:
     """The hostname can take several seconds to resolve after the tunnel reports it."""
     deadline = time.time() + wait_sec
@@ -92,7 +100,9 @@ def wait_for_public_health(base: str, wait_sec: float = 90.0) -> Optional[Dict[s
         try:
             code, _, body = _req(base + "/health", timeout=10)
             if code == 200:
-                return json.loads(body)
+                data = _safe_json(body)
+                if data is not None:
+                    return data
         except Exception:
             pass
         time.sleep(3)
@@ -100,22 +110,38 @@ def wait_for_public_health(base: str, wait_sec: float = 90.0) -> Optional[Dict[s
 
 
 def verify_public_endpoint(base: str, token: str, origin: str) -> Dict[str, Any]:
-    """Public-URL checks: health, CORS preflight for the Pages origin, auth enforced."""
-    res: Dict[str, Any] = {}
-    code, _, body = _req(base + "/health")
-    res["public_health"] = code == 200 and json.loads(body).get("backend") == "running"
-    code, hdr, _ = _req(base + "/api/analyze", "OPTIONS", {
+    """Public-URL checks: health, CORS preflight for the Pages origin, auth enforced.
+
+    Never raises on a network or Cloudflare error page: each check becomes False and the
+    reason is kept in ``errors`` so a caller can print a real diagnosis.
+    """
+    res: Dict[str, Any] = {"errors": {}}
+    errors: Dict[str, str] = res["errors"]
+
+    def safe(name: str, fn) -> Any:
+        try:
+            return fn()
+        except Exception as exc:  # noqa: BLE001 - diagnostics, not control flow
+            errors[name] = f"{type(exc).__name__}: {exc}"
+            return None
+
+    code, _, body = safe("health", lambda: _req(base + "/health")) or (None, {}, b"")
+    res["public_health"] = code == 200 and (_safe_json(body) or {}).get("backend") == "running"
+    pre_ok = safe("cors_allow", lambda: _req(base + "/api/analyze", "OPTIONS", {
         "Origin": origin, "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "authorization"})
-    res["cors_allows_pages_origin"] = hdr.get("access-control-allow-origin") == origin
-    code, hdr, _ = _req(base + "/api/analyze", "OPTIONS", {
-        "Origin": "https://not-allowed.example", "Access-Control-Request-Method": "POST"})
-    res["cors_blocks_other_origin"] = "access-control-allow-origin" not in hdr
-    code, _, _ = _req(base + "/api/classes")
-    res["auth_rejects_missing_token"] = code == 401
-    code, _, body = _req(base + "/api/classes", headers={"Authorization": f"Bearer {token}"})
-    res["auth_accepts_token"] = code == 200
-    res["classes_count"] = json.loads(body).get("count") if code == 200 else None
+        "Access-Control-Request-Headers": "authorization"})) or (None, {}, b"")
+    res["cors_allows_pages_origin"] = pre_ok[1].get("access-control-allow-origin") == origin
+    pre_block = safe("cors_block", lambda: _req(base + "/api/analyze", "OPTIONS", {
+        "Origin": "https://not-allowed.example", "Access-Control-Request-Method": "POST"})) or (None, {}, b"")
+    res["cors_blocks_other_origin"] = pre_block[0] is not None and "access-control-allow-origin" not in pre_block[1]
+    no_auth = safe("classes_no_token", lambda: _req(base + "/api/classes")) or (None, {}, b"")
+    res["auth_rejects_missing_token"] = no_auth[0] == 401
+    with_auth = safe("classes_with_token", lambda: _req(base + "/api/classes", headers={"Authorization": f"Bearer {token}"})) or (None, {}, b"")
+    res["auth_accepts_token"] = with_auth[0] == 200
+    data = _safe_json(with_auth[2]) if with_auth[0] == 200 else None
+    res["classes_count"] = (data or {}).get("count")
+    if with_auth[0] == 200 and data is None:
+        errors["classes_count"] = "response was not JSON"
     return res
 
 
