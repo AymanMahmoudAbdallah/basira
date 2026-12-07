@@ -90,6 +90,11 @@ def _box_center_diag(bbox: Sequence[float]) -> Tuple[float, float, float, float]
     return (x1 + x2) * 0.5, (y1 + y2) * 0.5, math.hypot(w, h), w * h
 
 
+STITCH_MAX_GAP_SEC = 3.0          # only bridge short occlusions
+STITCH_MAX_CENTER_NORM = 0.30     # normalized distance between end of one track and start of the next
+STITCH_MIN_SIZE_RATIO = 0.60      # boxes must be within 0.6x..1.67x in diagonal
+
+
 class FallbackIoUTracker:
     """Temporary Hungarian IoU tracker used ONLY when `ultralytics` is not installed.
 
@@ -322,6 +327,15 @@ class CameraTrackingSession:
             boxes_input = frame_detections.raw_boxes_obj
             if boxes_input is None:
                 boxes_input = Boxes(np.zeros((0, 6), dtype=np.float32), (frame_h, frame_w))
+            elif isinstance(boxes_input, np.ndarray):
+                # Newer ultralytics trackers read results.conf / results.xywh, so a bare
+                # (N,6) array is not enough; wrap it in the same Boxes container the empty
+                # case already uses. Older versions accept either, so this works on both.
+                import torch as _torch  # local import: only needed on this path
+                _arr = boxes_input if boxes_input.size else np.zeros((0, 6), dtype=np.float32)
+                boxes_input = Boxes(
+                    _torch.as_tensor(np.asarray(_arr, dtype=np.float32)), (frame_h, frame_w)
+                )
 
             uses_global_counter = hasattr(BaseTrack, "_count")
             if uses_global_counter:
@@ -600,6 +614,60 @@ class CameraTrackingSession:
             "tracking_time_ms": round((time.perf_counter() - t_trk_start) * 1000.0, 3),
         }
 
+    def _stitch_occlusion_gaps(self, trajectories: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """Join a track that reappears as a new id after a short occlusion.
+
+        Conservative on purpose: same class, a gap of at most STITCH_MAX_GAP_SEC, a similar
+        box size, and a start position within STITCH_MAX_CENTER_NORM of where the earlier
+        track ended. Every stitch is logged with both track ids, the gap and the evidence so
+        a wrong join can be seen in the run log instead of hiding in the output.
+        """
+        if len(trajectories) < 2:
+            return trajectories
+        ordered = sorted(trajectories, key=lambda t: t["first_seen_sec"])
+        merged: List[Dict[str, Any]] = []
+        for traj in ordered:
+            joined = False
+            for host in merged:
+                if host["class_id"] != traj["class_id"]:
+                    continue
+                gap = float(traj["first_seen_sec"]) - float(host["last_seen_sec"])
+                if gap <= 0 or gap > STITCH_MAX_GAP_SEC:
+                    continue
+                host_last = host["bbox_norm_history"][-1] if host["bbox_norm_history"] else None
+                new_first = traj["bbox_norm_history"][0] if traj["bbox_norm_history"] else None
+                if host_last is None or new_first is None:
+                    continue
+                hc = ((host_last[0] + host_last[2]) * 0.5, (host_last[1] + host_last[3]) * 0.5)
+                nc = ((new_first[0] + new_first[2]) * 0.5, (new_first[1] + new_first[3]) * 0.5)
+                center_dist = math.hypot(hc[0] - nc[0], hc[1] - nc[1])
+                h_diag = math.hypot(host_last[2] - host_last[0], host_last[3] - host_last[1])
+                n_diag = math.hypot(new_first[2] - new_first[0], new_first[3] - new_first[1])
+                size_ratio = (n_diag / h_diag) if h_diag > 0 else 0.0
+                if center_dist > STITCH_MAX_CENTER_NORM:
+                    continue
+                if not (STITCH_MIN_SIZE_RATIO <= size_ratio <= (1.0 / STITCH_MIN_SIZE_RATIO)):
+                    continue
+                logger.warning(
+                    "track re-identification: joined track %s into track %s | class=%s gap=%.2fs "
+                    "center_dist=%.3f size_ratio=%.2f",
+                    traj["track_id"], host["track_id"], traj["class_name"], gap, center_dist, size_ratio,
+                )
+                host["bbox_history"].extend(traj["bbox_history"])
+                host["bbox_norm_history"].extend(traj["bbox_norm_history"])
+                host["timestamps_sec"].extend(traj["timestamps_sec"])
+                host.setdefault("confidences", []).extend(traj.get("confidences", []))
+                host["last_seen_sec"] = traj["last_seen_sec"]
+                host["observation_count"] = int(host["observation_count"]) + int(traj["observation_count"])
+                host["peak_confidence"] = max(host["peak_confidence"], traj["peak_confidence"])
+                host["recovery_count"] = int(host.get("recovery_count", 0)) + int(traj.get("recovery_count", 0)) + 1
+                host["stitched_track_ids"] = host.get("stitched_track_ids", []) + [traj["track_id"]]
+                joined = True
+                break
+            if not joined:
+                merged.append(traj)
+        return merged
+
     def export_trajectories(self) -> List[Dict[str, Any]]:
         """Exports complete per-object trajectories for the finished video job."""
         trajectories: List[Dict[str, Any]] = []
@@ -623,4 +691,4 @@ class CameraTrackingSession:
                 "timestamps_sec": rec["timestamps_sec"],
                 "confidences": rec["confidences"],
             })
-        return trajectories
+        return self._stitch_occlusion_gaps(trajectories)

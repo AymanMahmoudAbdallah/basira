@@ -115,6 +115,21 @@ class BasiraConfig:
     )
     track_high_thresh: float = 0.40
     track_low_thresh: float = 0.12
+    # Continuation: a target the tracker is already following keeps being reported while its
+    # detection confidence sags, as long as the new box sits where the object was. Without this
+    # a run of low-confidence samples reads as the object vanishing and coming back.
+    track_continuation_floor: float = field(
+        default_factory=lambda: _env_float("TRACK_CONTINUATION_FLOOR", 0.05)
+    )
+    track_continuation_gate: float = field(
+        default_factory=lambda: _env_float("TRACK_CONTINUATION_GATE", 0.12)
+    )
+    # Tiled detection: a target that occupies few pixels in the full frame can be scored
+    # on an overlapping tile grid instead. The rule is geometric (grid + overlap), not
+    # positional, so nothing here knows where any particular object sits.
+    tiled_detection: bool = field(default_factory=lambda: _env_bool("TILED_DETECTION", False))
+    tile_grid: int = field(default_factory=lambda: _env_int("TILE_GRID", 2))
+    tile_overlap: float = field(default_factory=lambda: _env_float("TILE_OVERLAP", 0.25))
     new_track_thresh: float = 0.50
     track_buffer: int = field(default_factory=lambda: _env_int("TRACK_BUFFER_FRAMES", 15))
     match_thresh: float = 0.85

@@ -4,3 +4,7 @@ app/storage/
 .env
 *.pt
 phase6_artifacts/
+
+# runtime logs from the Colab VM
+frontend/report*.txt
+ngrok_domain.txt
