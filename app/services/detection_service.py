@@ -12,6 +12,7 @@ are always flagged with `is_mock_inference=True` and `detector_backend='mock_det
 from __future__ import annotations
 
 import gc
+import os
 import time
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -153,6 +154,18 @@ class YOLODetectionService(BaseDetectionService):
                 dataset_yaml_path=config.dataset_yaml_path,
                 class_names_path=config.class_names_path,
             )
+        # Ultralytics resolves its default save_dir against the process's working
+        # directory (predictor -> get_save_dir -> Path(save_dir).resolve()). If that
+        # directory has been deleted under a running server - a notebook cell that
+        # re-clones the repo while the old process is still alive - resolve() raises
+        # FileNotFoundError before a single frame is read. An absolute project we
+        # create ourselves, plus save=False, keeps prediction independent of the cwd.
+        project = Path(config.storage_dir)
+        if not project.is_absolute():
+            project = Path(os.path.abspath(project))
+        self._predict_project = project / "yolo_runs"
+        self._predict_project.mkdir(parents=True, exist_ok=True)
+
         self._names, class_warning = resolve_model_class_names(self._model.names, expected_names)
         if class_warning:
             logger.warning(class_warning)
@@ -194,6 +207,10 @@ class YOLODetectionService(BaseDetectionService):
                     iou=self.config.iou_threshold,
                     device=self.config.device,
                     **self._precision_kwargs(),
+                    project=str(self._predict_project),
+                    name="predict",
+                    exist_ok=True,
+                    save=False,
                     verbose=False,
                 )
             out = []
