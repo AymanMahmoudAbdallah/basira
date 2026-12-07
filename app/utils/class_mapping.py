@@ -63,6 +63,17 @@ def load_configured_class_names(
     )
 
 
+
+# Names that mean the same physical object across detector label vocabularies. Keys and
+# values are normalize_class_name() output. Keep this small and honest: only pairs that are
+# genuinely the same thing, never a guess that would silently pick the wrong class.
+CLASS_SYNONYMS: Dict[str, Tuple[str, ...]] = {
+    "mobile phone": ("cell phone", "cellphone", "phone"),
+    "cellphone": ("cell phone", "mobile phone"),
+    "phone": ("cell phone", "mobile phone"),
+    "mobile": ("cell phone", "mobile phone"),
+}
+
 def resolve_target_class(user_input: str, model_names: Dict[int, str]) -> Tuple[int, str]:
     """Validates and resolves `user_input` against actual `model_names`.
 
@@ -94,6 +105,12 @@ def resolve_target_class(user_input: str, model_names: Dict[int, str]) -> Tuple[
     for cand in candidates:
         if cand in norm_to_pair:
             return norm_to_pair[cand]
+
+    # Cross-vocabulary synonyms: the same object under a different label set. Consulted
+    # only after exact and plural matching fail, so a model's own label always wins.
+    for synonym in CLASS_SYNONYMS.get(norm_query, ()):
+        if synonym in norm_to_pair:
+            return norm_to_pair[synonym]
 
     suggestions = difflib.get_close_matches(norm_query, list(norm_to_pair.keys()), n=5, cutoff=0.45)
     pretty_sugg = [norm_to_pair[s][1] for s in suggestions]

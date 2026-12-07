@@ -1,112 +1,133 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Basira - Video Understanding Assistant</title>
-  <meta name="description" content="Basira analyzes recorded videos and describes what happened, when, and what the visual evidence supports.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Ccircle cx=%278%27 cy=%278%27 r=%277%27 fill=%27%231747c4%27/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2a1552">
+<title>BASIRA</title>
+<meta name="description" content="BASIRA describes recorded videos: what happened, when, and what the visual evidence supports.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%2710%27 fill=%27%236d3ff5%27/%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%274%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css?v=3">
 </head>
 <body>
-  <a class="skip" href="#main">Skip to main content</a>
-  <header class="site-header">
-    <div class="wrap header-row">
-      <div class="brand">
-        <span class="logo" aria-hidden="true">&#128065;</span>
-        <div>
-          <h1>Basira <span class="dash">-</span> Video Understanding Assistant</h1>
-          <p class="tagline">Evidence-grounded descriptions of recorded videos, built for blind and visually impaired users.</p>
+
+<!-- 1. SETTINGS -->
+<section id="screen-settings" class="screen theme-deep" aria-labelledby="wordmark-settings">
+  <div class="deep-inner">
+    <header class="deep-head">
+      <h1 class="wordmark" id="wordmark-settings">BASIRA</h1>
+      <p class="tagline">Describe a recorded video: what happened, when, and what the evidence supports.</p>
+    </header>
+    <div class="panel">
+      <h2 class="panel-title">Settings</h2>
+      <form id="settings-form" class="stack" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="api-url">API address</label>
+          <input id="api-url" type="url" inputmode="url" spellcheck="false" placeholder="https://your-tunnel.trycloudflare.com" required>
         </div>
-      </div>
-      <div id="conn-badge" class="badge badge-unknown" role="status">
-        <span class="dot" aria-hidden="true"></span><span id="conn-badge-text">Checking connection...</span>
-      </div>
-    </div>
-  </header>
-
-  <main id="main" class="wrap">
-    <section class="card" aria-labelledby="about-h">
-      <h2 id="about-h">What Basira does</h2>
-      <p>Upload a recorded video and choose the object you care about. Basira detects and tracks it, finds important events
-        (appearing, moving, being handled, disappearing), and describes only what the visual evidence supports.
-        The AI runs on a separate Kaggle GPU session, so it is only available while that session is active.</p>
-    </section>
-
-    <section class="card" aria-labelledby="conn-h">
-      <h2 id="conn-h">Backend connection</h2>
-      <p id="conn-message" class="muted">Looking for the Basira AI backend...</p>
-      <details id="conn-details">
-        <summary>Connect manually</summary>
-        <form id="conn-form" class="stack" autocomplete="off">
-          <label for="api-url">API URL (https://...trycloudflare.com)</label>
-          <input id="api-url" type="url" inputmode="url" placeholder="https://example.trycloudflare.com" required>
+        <div class="field">
           <label for="api-token">Access token</label>
-          <input id="api-token" type="password" autocomplete="off" required>
-          <div class="row">
-            <button type="submit" class="btn">Save and connect</button>
-            <button type="button" id="forget-btn" class="btn btn-ghost">Forget connection</button>
-          </div>
-          <p class="muted small">The token is kept only in this browser (local storage). Use the connect link printed by the Kaggle notebook to fill this in automatically.</p>
-        </form>
-      </details>
-    </section>
-
-    <section class="card" aria-labelledby="up-h">
-      <h2 id="up-h">1. Choose a video</h2>
-      <div id="drop" class="drop" tabindex="0" role="button" aria-describedby="drop-hint">
-        <p><strong>Drag and drop a video here</strong> or press Enter to browse.</p>
-        <p id="drop-hint" class="muted small">Formats: <span id="allowed-ext">.mp4, .avi, .mov</span>. Maximum size: <span id="max-size">95</span> MB.</p>
-        <input id="file" type="file" accept=".mp4,.avi,.mov,video/mp4,video/quicktime,video/x-msvideo" hidden>
-      </div>
-      <p id="file-error" class="error" role="alert" hidden></p>
-      <div id="preview" hidden>
-        <video id="video" controls preload="metadata" aria-label="Selected video preview"></video>
-        <dl id="meta" class="meta"></dl>
-      </div>
-    </section>
-
-    <section class="card" aria-labelledby="opt-h">
-      <h2 id="opt-h">2. Choose the target</h2>
-      <div class="grid2">
-        <div>
-          <label for="target">Target object</label>
-          <select id="target" disabled><option value="">Loading classes...</option></select>
-          <p class="muted small">The list comes from the backend model (GET /api/classes).</p>
+          <input id="api-token" type="password" autocomplete="off" spellcheck="false" placeholder="token from the notebook link" required>
         </div>
-        <div>
+        <div class="field">
           <label for="lang">Description language</label>
           <select id="lang">
             <option value="en">English</option>
-            <option value="ar">Arabic</option>
+            <option value="ar">العربية</option>
           </select>
         </div>
+        <p id="settings-status" class="status" role="status" aria-live="polite">Checking the connection...</p>
+        <button id="settings-continue" class="pill" type="submit">Continue</button>
+      </form>
+      <p class="fine">Both values are printed by the notebook that runs the model. If the address is wrong the page cannot reach the AI at all; if the token is wrong the server answers 401 and the app says the token was rejected. They are kept in this browser only.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. UPLOAD -->
+<section id="screen-upload" class="screen theme-deep" aria-labelledby="wordmark-upload" hidden>
+  <div class="deep-inner">
+    <header class="deep-head">
+      <h1 class="wordmark" id="wordmark-upload">BASIRA</h1>
+      <p class="tagline">Drop a video and choose the object to follow.</p>
+    </header>
+    <div class="panel">
+      <button id="drop" class="dropzone" type="button">
+        <svg class="drop-icon" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+          <path d="M8 20a4 4 0 0 1 4-4h12l4 5h24a4 4 0 0 1 4 4v27a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="#cfc3f2"/>
+          <path d="M8 26a4 4 0 0 1 4-4h40a4 4 0 0 1 4 4v26a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4z" fill="#a98cf7"/>
+          <path d="M32 30v16M25 37l7-7 7 7" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        </svg>
+        <span class="drop-title">Drag &amp; drop a video</span>
+        <span class="drop-sub">or tap here to browse</span>
+        <span id="drop-limits" class="drop-limits">.mp4, .avi, .mov - up to 95 MB</span>
+      </button>
+      <input id="file" type="file" accept=".mp4,.avi,.mov,video/mp4,video/quicktime,video/x-msvideo" hidden>
+
+      <dl id="file-meta" class="meta" hidden></dl>
+      <p id="file-error" class="status bad" role="alert" hidden></p>
+
+      <div class="field">
+        <label for="target">Target object</label>
+        <select id="target" disabled><option value="">Loading objects...</option></select>
       </div>
-      <button id="analyze" class="btn btn-primary" disabled>Analyze Video</button>
-      <p id="analyze-hint" class="muted small">Connect to the backend, choose a valid video and a target to enable analysis.</p>
-    </section>
 
-    <section id="progress-card" class="card" aria-labelledby="prog-h" hidden>
-      <h2 id="prog-h">3. Progress</h2>
-      <p id="job-line" class="muted small"></p>
-      <div id="upload-wrap" hidden>
-        <label for="upload-bar">Uploading video</label>
-        <progress id="upload-bar" max="100" value="0"></progress>
+      <p id="upload-status" class="status" role="status" aria-live="polite"></p>
+
+      <div class="row">
+        <button id="upload-settings" class="ghost" type="button">Settings</button>
+        <button id="analyze" class="pill" type="button" disabled>Continue</button>
       </div>
-      <p id="status-live" class="status" role="status" aria-live="polite"></p>
-      <ol id="stages" class="stages"></ol>
-      <p id="proc-note" class="muted small"></p>
-    </section>
+    </div>
+  </div>
+</section>
 
-    <section id="result-card" class="card" aria-labelledby="res-h" tabindex="-1" hidden>
-      <h2 id="res-h">Result</h2>
-      <div id="result"></div>
-    </section>
-  </main>
+<!-- 3. LOADING -->
+<section id="screen-loading" class="screen theme-light" aria-labelledby="loading-title" hidden>
+  <div class="light-inner">
+    <h2 id="loading-title" class="loading-title">Loading<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></h2>
+    <div class="eye-wrap" aria-hidden="true">
+      <svg viewBox="0 0 160 100" class="eye-svg">
+        <defs>
+          <radialGradient id="irisGrad" cx="50%" cy="42%" r="60%">
+            <stop offset="0%" stop-color="#8f6bff"/>
+            <stop offset="70%" stop-color="#6d3ff5"/>
+            <stop offset="100%" stop-color="#4c25c9"/>
+          </radialGradient>
+        </defs>
+        <g class="blink" style="transform-origin:80px 50px">
+          <path d="M12 50 Q80 4 148 50 Q80 96 12 50 Z" fill="#ffffff" stroke="#d7dbe6" stroke-width="2.5"/>
+          <circle cx="80" cy="50" r="25" fill="url(#irisGrad)"/>
+          <circle cx="80" cy="50" r="11.5" fill="#1d1633"/>
+          <circle cx="72" cy="42" r="5.5" fill="#ffffff" opacity="0.85"/>
+          <path d="M12 50 Q80 4 148 50" fill="none" stroke="#b9c0cf" stroke-width="2"/>
+        </g>
+      </svg>
+      <span class="eye-shadow" aria-hidden="true"></span>
+    </div>
+    <p id="live" class="live" role="status" aria-live="polite">Starting...</p>
+    <ol id="steps" class="steps" aria-label="Progress"></ol>
+    <p id="load-error" class="status bad" role="alert" hidden></p>
+    <div id="load-actions" class="row center" hidden>
+      <button id="retry" class="pill" type="button">New video</button>
+      <button id="load-settings" class="ghost" type="button">Settings</button>
+    </div>
+  </div>
+</section>
 
-  <footer class="wrap site-footer">
-    <p class="muted small">Basira is a graduation project. Descriptions can be wrong or incomplete; uncertainty is shown where the evidence is weak.</p>
-  </footer>
-  <script src="./app.js"></script>
+<!-- 4. DESCRIPTION -->
+<section id="screen-result" class="screen theme-light" aria-labelledby="result-title" hidden>
+  <div class="light-inner result-inner">
+    <h2 id="result-title" class="sr-only">Description</h2>
+    <p id="description" class="description" dir="auto" tabindex="-1">No description was produced.</p>
+    <div class="row">
+      <button id="new-video" class="pill" type="button">New video</button>
+      <button id="result-settings" class="ghost" type="button">Settings</button>
+    </div>
+    <div id="result-extra" class="result-extra"></div>
+  </div>
+</section>
+
+<script src="./app.js?v=2"></script>
 </body>
 </html>

@@ -52,6 +52,14 @@ def _at_edge(bbox_norm: List[float], margin: float) -> bool:
     )
 
 
+_SETTLE_STEP_NORM = 0.02      # a step shorter than this counts as "not moving" (normalized center distance)
+_SETTLE_MIN_SAMPLES = 3        # consecutive still samples needed before a settle counts
+_SETTLE_DEDUPE_SEC = 0.5       # two placement candidates closer than this are the same event
+_LIFT_STEP_NORM = 0.004        # one upward step at least this large (normalized) starts a rise
+_LIFT_MIN_PRIOR_SAMPLES = 2    # samples the object must be seen in before a rise can count as a pickup
+_SAMPLE_GAP_FACTOR = 1.6       # a step longer than this multiple of the median interval breaks a rise
+
+
 def _compute_interaction_confidence(obs_count: int, has_overlap: bool, state_changes: int) -> float:
     """Deterministic evidence-based confidence bounded in [0.25, 0.75] for unconfirmed interaction candidates."""
     obs_factor = 0.08 * min(max(0, obs_count), 4)
@@ -523,22 +531,34 @@ class TemporalEventExtractor:
         end_c = _center(boxes[-1])
         total_disp = math.hypot(end_c[0] - start_c[0], end_c[1] - start_c[1])
 
-        dy_total = start_c[1] - end_c[1]
-        if dy_total >= self.config.vertical_pickup_norm_threshold:
+        # A pickup needs evidence that an object entering the frame cannot supply: the object
+        # must already be observed before the rise starts, the rise must be a continuous run
+        # of samples (one step across a sampling gap is not motion), and it must clear the
+        # vertical threshold. The event is stamped where the rise completes, not at the
+        # track's second sample, which is what made every appearance read as a pickup.
+        for lift_idx, up_dy in self._lift_candidates(boxes, times):
+            if any(
+                e.object_uid == track.object_uid
+                and e.event_type == "POSSIBLE_PICKUP"
+                and abs(e.timestamp_sec - times[lift_idx]) < _SETTLE_DEDUPE_SEC
+                for e in events
+            ):
+                continue
             events.append(TemporalEvent(
                 event_id=uuid.uuid4().hex,
                 event_type="POSSIBLE_PICKUP",
-                timestamp_sec=times[min(1, len(times) - 1)],
+                timestamp_sec=times[lift_idx],
                 track_id=track.track_id,
                 object_uid=track.object_uid,
                 supporting_observations=[
-                    f"Track {track.track_id} showed upward vertical shift (dy={dy_total:.3f}); "
+                    f"Track {track.track_id} rose by {up_dy:.3f} (normalized) from a position it had "
+                    f"already been observed in, completing at {times[lift_idx]:.2f}s; "
                     "requires VLM confirmation for pickup."
                 ],
-                confidence=round(min(0.65, 0.35 + dy_total), 4),
+                confidence=round(min(0.65, 0.35 + up_dy), 4),
                 uncertainty="uncertain",
                 event_status="candidate",
-                uncertainty_reason="Upward bounding-box displacement only; pickup unconfirmed.",
+                uncertainty_reason="Upward displacement from an established position only; pickup unconfirmed.",
             ))
 
         if total_disp >= self.config.movement_norm_threshold:
@@ -592,3 +612,109 @@ class TemporalEventExtractor:
                     event_status="candidate",
                     uncertainty_reason="Downward trajectory stabilization without visual confirmation of placement.",
                 ))
+
+        # Mid-track placements: an object that moves downward and then settles away from the
+        # frame edges has been put down even when the track continues afterwards (a second
+        # pickup, or a carry out of frame). The rule above only compares the whole track's
+        # midpoint with its end, so a placement followed by another lift is invisible to it.
+        for settle_idx, down_dy in self._settle_candidates(boxes, times):
+            if any(
+                e.object_uid == track.object_uid
+                and e.event_type == "POSSIBLE_PLACEMENT"
+                and abs(e.timestamp_sec - times[settle_idx]) < _SETTLE_DEDUPE_SEC
+                for e in events
+            ):
+                continue
+            events.append(TemporalEvent(
+                event_id=uuid.uuid4().hex,
+                event_type="POSSIBLE_PLACEMENT",
+                timestamp_sec=times[settle_idx],
+                track_id=track.track_id,
+                object_uid=track.object_uid,
+                supporting_observations=[
+                    f"Track {track.track_id} moved downward (dy={down_dy:.3f}) and then settled at "
+                    f"{times[settle_idx]:.2f}s away from the frame edges."
+                ],
+                confidence=round(min(0.62, 0.32 + down_dy), 4),
+                uncertainty="uncertain",
+                event_status="candidate",
+                uncertainty_reason=(
+                    "Downward motion followed by a stationary run; placement unconfirmed without visual evidence."
+                ),
+            ))
+
+    def _lift_candidates(self, boxes, times):
+        """Return (index, upward_dy) for rises that start from an established position.
+
+        An object that appears low and then sits higher has not been picked up. A rise only
+        counts when the object was already observed in at least `_LIFT_MIN_PRIOR_SAMPLES`
+        earlier samples, every step in the rise is a real upward move inside the sampling
+        cadence, and the total rise clears the configured pickup threshold.
+        """
+        n = len(boxes)
+        if n < _LIFT_MIN_PRIOR_SAMPLES + 1:
+            return []
+        centers = [_center(b) for b in boxes]
+        dts = [times[i + 1] - times[i] for i in range(n - 1)]
+        med = sorted(dts)[len(dts) // 2] if dts else 0.0
+        gap_limit = med * _SAMPLE_GAP_FACTOR if med > 0 else None
+        out = []
+        i = 0
+        while i < n - 1:
+            step_up = centers[i][1] - centers[i + 1][1]
+            continuous = gap_limit is None or dts[i] <= gap_limit
+            if step_up > _LIFT_STEP_NORM and continuous:
+                j = i
+                up = 0.0
+                while j < n - 1:
+                    dy = centers[j][1] - centers[j + 1][1]
+                    if dy <= 0:
+                        break
+                    if gap_limit is not None and dts[j] > gap_limit:
+                        break
+                    up += dy
+                    j += 1
+                if up >= self.config.vertical_pickup_norm_threshold and i >= _LIFT_MIN_PRIOR_SAMPLES:
+                    out.append((j, up))
+                i = j + 1 if j > i else i + 1
+            else:
+                i += 1
+        return out
+
+    def _settle_candidates(self, boxes, times):
+        """Return (index, downward_dy) for still runs that follow a net downward move."""
+        n = len(boxes)
+        if n < _SETTLE_MIN_SAMPLES + 1:
+            return []
+        centers = [_center(b) for b in boxes]
+        out = []
+        i = 1
+        while i < n:
+            j = i
+            while j + 1 < n and math.hypot(
+                centers[j + 1][0] - centers[j][0], centers[j + 1][1] - centers[j][1]
+            ) <= _SETTLE_STEP_NORM:
+                j += 1
+            run_len = j - i + 1
+            if run_len >= _SETTLE_MIN_SAMPLES and i > 0:
+                # Walk back over the motion that preceded this still run, so the downward
+                # displacement covers the whole move and not just its last step.
+                k = i - 1
+                while k > 0 and math.hypot(
+                    centers[k][0] - centers[k - 1][0], centers[k][1] - centers[k - 1][1]
+                ) > _SETTLE_STEP_NORM:
+                    k -= 1
+                down_dy = centers[i][1] - centers[k][1]
+                # A still run cannot be leaving the frame, so the only edge that still matters
+                # is a horizontal one: an object that settles against the left or right border
+                # may simply be sliding out of view. The bottom edge is where objects on the
+                # floor legitimately sit, so it must not veto a placement.
+                bx = boxes[j]
+                m = self.config.edge_margin_norm
+                at_side_edge = bx[0] <= m or bx[2] >= (1.0 - m)
+                if down_dy >= self.config.vertical_pickup_norm_threshold and not at_side_edge:
+                    out.append((j, down_dy))
+                i = j + 1
+            else:
+                i += 1
+        return out
